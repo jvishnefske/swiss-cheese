@@ -12,6 +12,7 @@ Exit codes:
     0: All validations passed
     1: One or more validations failed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,6 +43,7 @@ REPORT_FILE = "validation_report.json"
 @dataclass
 class LayerResult:
     """Result of running a single layer gate."""
+
     status: str  # "PASS", "FAIL", "NOT_RUN"
     checked_at: str
     message: Optional[str] = None
@@ -51,6 +53,7 @@ class LayerResult:
 @dataclass
 class CoverageMetrics:
     """Code coverage metrics."""
+
     line_percent: float = 0.0
     branch_percent: float = 0.0
     threshold: int = 70
@@ -60,6 +63,7 @@ class CoverageMetrics:
 @dataclass
 class TestRunMetrics:
     """Test run metrics."""
+
     total: int = 0
     passed: int = 0
     failed: int = 0
@@ -70,6 +74,7 @@ class TestRunMetrics:
 @dataclass
 class TraceabilityMetrics:
     """Requirements traceability metrics."""
+
     requirements_count: int = 0
     requirements_with_tests: int = 0
     coverage_percent: float = 0.0
@@ -79,6 +84,7 @@ class TraceabilityMetrics:
 @dataclass
 class ReportMeta:
     """Report metadata."""
+
     git_hash: str
     git_hash_short: str
     timestamp: str
@@ -88,6 +94,7 @@ class ReportMeta:
 @dataclass
 class ValidationReport:
     """Complete validation report."""
+
     meta: ReportMeta
     layers: dict[str, LayerResult]
     coverage: Optional[CoverageMetrics] = None
@@ -136,9 +143,7 @@ def has_target(project_dir: Path, target: str) -> bool:
 
 
 def run_make_target(
-    project_dir: Path,
-    target: str,
-    timeout: int = 120
+    project_dir: Path, target: str, timeout: int = 120
 ) -> Tuple[bool, str]:
     """Run a Makefile target.
 
@@ -235,7 +240,7 @@ def collect_test_results(project_dir: Path) -> Optional[TestRunMetrics]:
     test_file = project_dir / "docs" / "plans" / "test-results.json"
     if test_file.exists():
         try:
-            lines = test_file.read_text().strip().split('\n')
+            lines = test_file.read_text().strip().split("\n")
             passed = failed = skipped = 0
 
             for line in lines:
@@ -291,7 +296,7 @@ def collect_traceability(project_dir: Path) -> Optional[TraceabilityMetrics]:
             return None
 
         # Find tests that match test_req_NNN pattern
-        test_pattern = re.compile(r'test_req_(\d+)', re.IGNORECASE)
+        test_pattern = re.compile(r"test_req_(\d+)", re.IGNORECASE)
         mapped_reqs = set()
 
         # Search test files for requirement mappings
@@ -359,7 +364,7 @@ def generate_report(project_dir: Path) -> ValidationReport:
 
 def dataclass_to_dict(obj: Any) -> Any:
     """Recursively convert dataclasses to dicts."""
-    if hasattr(obj, '__dataclass_fields__'):
+    if hasattr(obj, "__dataclass_fields__"):
         return {k: dataclass_to_dict(v) for k, v in asdict(obj).items()}
     elif isinstance(obj, dict):
         return {k: dataclass_to_dict(v) for k, v in obj.items()}
@@ -378,8 +383,11 @@ def write_report(report: ValidationReport, project_dir: Path) -> Path:
 
     # Remove None values for cleaner JSON
     def remove_none(d: dict) -> dict:
-        return {k: remove_none(v) if isinstance(v, dict) else v
-                for k, v in d.items() if v is not None}
+        return {
+            k: remove_none(v) if isinstance(v, dict) else v
+            for k, v in d.items()
+            if v is not None
+        }
 
     report_dict = remove_none(report_dict)
     report_path.write_text(json.dumps(report_dict, indent=2) + "\n")
@@ -413,15 +421,19 @@ def print_summary(report: ValidationReport) -> None:
     print()
 
     if report.coverage:
-        print(f"Coverage: {report.coverage.line_percent}% lines "
-              f"(threshold: {report.coverage.threshold}%)")
+        print(
+            f"Coverage: {report.coverage.line_percent}% lines "
+            f"(threshold: {report.coverage.threshold}%)"
+        )
 
     if report.tests:
         print(f"Tests: {report.tests.passed}/{report.tests.total} passed")
 
     if report.traceability:
-        print(f"Traceability: {report.traceability.requirements_with_tests}/"
-              f"{report.traceability.requirements_count} requirements covered")
+        print(
+            f"Traceability: {report.traceability.requirements_with_tests}/"
+            f"{report.traceability.requirements_count} requirements covered"
+        )
 
     print("=" * 60)
 
@@ -443,7 +455,8 @@ def main() -> int:
         help="Project directory (default: CLAUDE_PROJECT_DIR or cwd)",
     )
     parser.add_argument(
-        "--quiet", "-q",
+        "--quiet",
+        "-q",
         action="store_true",
         help="Suppress summary output",
     )

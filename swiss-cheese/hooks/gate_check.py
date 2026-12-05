@@ -7,6 +7,7 @@ Does NOT run make targets - that's done by generate_reports.py.
 
 Target execution time: <100ms
 """
+
 from __future__ import annotations
 
 import json
@@ -21,6 +22,7 @@ from typing import Any, Optional, Tuple
 
 class GateStatus(str, Enum):
     """Gate validation result status."""
+
     PASS = "PASS"
     FAIL = "FAIL"
     NOT_RUN = "NOT_RUN"
@@ -29,6 +31,7 @@ class GateStatus(str, Enum):
 @dataclass(frozen=True)
 class GateResult:
     """Immutable gate result."""
+
     layer: int
     name: str
     status: GateStatus
@@ -38,6 +41,7 @@ class GateResult:
 @dataclass(frozen=True)
 class StalenessResult:
     """Staleness check result."""
+
     is_stale: bool
     report_hash: str
     current_hash: str
@@ -46,6 +50,7 @@ class StalenessResult:
 @dataclass(frozen=True)
 class ValidationReport:
     """Parsed validation report."""
+
     git_hash: str
     git_hash_short: str
     timestamp: str
@@ -163,9 +168,7 @@ def format_staleness_warning(staleness: StalenessResult) -> str:
 
 
 def format_status_message(
-    result: GateResult,
-    layer: int,
-    staleness: Optional[StalenessResult] = None
+    result: GateResult, layer: int, staleness: Optional[StalenessResult] = None
 ) -> str:
     """Format gate status for display to user."""
     name = LAYERS.get(layer, ("unknown", ""))[0]
@@ -177,27 +180,33 @@ def format_status_message(
     ]
 
     if staleness and staleness.is_stale:
-        lines.extend([
-            "",
-            format_staleness_warning(staleness),
-        ])
+        lines.extend(
+            [
+                "",
+                format_staleness_warning(staleness),
+            ]
+        )
 
     if result.status == GateStatus.FAIL and result.message:
         target = LAYERS.get(layer, ("", "unknown"))[1]
-        lines.extend([
-            "",
-            "**Gate Output**:",
-            "```",
-            result.message[:400],
-            "```",
-            "",
-            f"Run `make {target}` to debug.",
-        ])
+        lines.extend(
+            [
+                "",
+                "**Gate Output**:",
+                "```",
+                result.message[:400],
+                "```",
+                "",
+                f"Run `make {target}` to debug.",
+            ]
+        )
     elif result.status == GateStatus.NOT_RUN and result.message:
-        lines.extend([
-            "",
-            f"**Note**: {result.message}",
-        ])
+        lines.extend(
+            [
+                "",
+                f"**Note**: {result.message}",
+            ]
+        )
 
     return "\n".join(lines)
 
@@ -236,14 +245,18 @@ def main() -> None:
         # All gates pass
         if staleness.is_stale:
             # Show staleness warning even when passing
-            print(json.dumps({
-                "continue": True,
-                "systemMessage": (
-                    "## Swiss Cheese Gate Status\n\n"
-                    "**Status**: All gates PASS\n\n"
-                    + format_staleness_warning(staleness)
-                ),
-            }))
+            print(
+                json.dumps(
+                    {
+                        "continue": True,
+                        "systemMessage": (
+                            "## Swiss Cheese Gate Status\n\n"
+                            "**Status**: All gates PASS\n\n"
+                            + format_staleness_warning(staleness)
+                        ),
+                    }
+                )
+            )
         else:
             print(json.dumps({"continue": True}))
         return
@@ -258,10 +271,14 @@ def main() -> None:
     )
 
     status_message = format_status_message(result, layer_num, staleness)
-    print(json.dumps({
-        "continue": True,
-        "systemMessage": status_message,
-    }))
+    print(
+        json.dumps(
+            {
+                "continue": True,
+                "systemMessage": status_message,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
