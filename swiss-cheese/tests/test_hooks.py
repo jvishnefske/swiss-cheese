@@ -1,4 +1,5 @@
 """Unit tests for swiss-cheese gate_check hook (read-only version)."""
+
 import json
 import sys
 import tempfile
@@ -68,13 +69,17 @@ class TestStalenessResult:
 
     def test_staleness_result_immutable(self):
         """StalenessResult is frozen (immutable)."""
-        result = StalenessResult(is_stale=True, report_hash="abc1234", current_hash="def5678")
+        result = StalenessResult(
+            is_stale=True, report_hash="abc1234", current_hash="def5678"
+        )
         with pytest.raises(AttributeError):
             result.is_stale = False
 
     def test_staleness_result_fields(self):
         """StalenessResult stores all fields."""
-        result = StalenessResult(is_stale=True, report_hash="abc1234", current_hash="def5678")
+        result = StalenessResult(
+            is_stale=True, report_hash="abc1234", current_hash="def5678"
+        )
         assert result.is_stale is True
         assert result.report_hash == "abc1234"
         assert result.current_hash == "def5678"
@@ -129,12 +134,21 @@ class TestGetCurrentGitHash:
         """Returns git hash in a git repository."""
         with tempfile.TemporaryDirectory() as tmpdir:
             import subprocess
+
             subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@test.com"],
+                cwd=tmpdir,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True
+            )
             Path(tmpdir, "test.txt").write_text("test")
             subprocess.run(["git", "add", "test.txt"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True
+            )
 
             result = get_current_git_hash(Path(tmpdir))
             assert len(result) == 40  # Full SHA-1 hash
@@ -155,17 +169,24 @@ class TestReadReport:
             report_dir = Path(tmpdir) / ".swiss-cheese" / "reports"
             report_dir.mkdir(parents=True)
             report_path = report_dir / "validation_report.json"
-            report_path.write_text(json.dumps({
-                "meta": {
-                    "git_hash": "abc1234567890",
-                    "git_hash_short": "abc1234",
-                    "timestamp": "2026-02-03T12:00:00Z",
-                },
-                "layers": {
-                    "requirements": {"status": "PASS", "checked_at": "2026-02-03T12:00:00Z"},
-                    "tdd": {"status": "FAIL", "message": "Tests don't compile"},
-                },
-            }))
+            report_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "git_hash": "abc1234567890",
+                            "git_hash_short": "abc1234",
+                            "timestamp": "2026-02-03T12:00:00Z",
+                        },
+                        "layers": {
+                            "requirements": {
+                                "status": "PASS",
+                                "checked_at": "2026-02-03T12:00:00Z",
+                            },
+                            "tdd": {"status": "FAIL", "message": "Tests don't compile"},
+                        },
+                    }
+                )
+            )
 
             result = read_report(report_path)
             assert result is not None
@@ -192,17 +213,21 @@ class TestReadReport:
         """Reads report with optional coverage/tests/traceability."""
         with tempfile.TemporaryDirectory() as tmpdir:
             report_path = Path(tmpdir) / "report.json"
-            report_path.write_text(json.dumps({
-                "meta": {
-                    "git_hash": "abc1234",
-                    "git_hash_short": "abc1234",
-                    "timestamp": "2026-02-03T12:00:00Z",
-                },
-                "layers": {},
-                "coverage": {"line_percent": 75.5},
-                "tests": {"total": 10, "passed": 10},
-                "traceability": {"requirements_count": 5},
-            }))
+            report_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "git_hash": "abc1234",
+                            "git_hash_short": "abc1234",
+                            "timestamp": "2026-02-03T12:00:00Z",
+                        },
+                        "layers": {},
+                        "coverage": {"line_percent": 75.5},
+                        "tests": {"total": 10, "passed": 10},
+                        "traceability": {"requirements_count": 5},
+                    }
+                )
+            )
 
             result = read_report(report_path)
             assert result is not None
@@ -317,7 +342,9 @@ class TestFormatStalenessWarning:
 
     def test_format_warning(self):
         """Formats staleness warning with hashes."""
-        staleness = StalenessResult(is_stale=True, report_hash="abc1234", current_hash="def5678")
+        staleness = StalenessResult(
+            is_stale=True, report_hash="abc1234", current_hash="def5678"
+        )
         result = format_staleness_warning(staleness)
         assert "abc1234" in result
         assert "def5678" in result
@@ -364,7 +391,9 @@ class TestFormatStatusMessage:
     def test_format_with_staleness_warning(self):
         """Format includes staleness warning when stale."""
         result = GateResult(layer=1, name="requirements", status=GateStatus.PASS)
-        staleness = StalenessResult(is_stale=True, report_hash="abc1234", current_hash="def5678")
+        staleness = StalenessResult(
+            is_stale=True, report_hash="abc1234", current_hash="def5678"
+        )
         message = format_status_message(result, 1, staleness)
         assert "stale" in message.lower()
         assert "abc1234" in message
@@ -372,7 +401,9 @@ class TestFormatStatusMessage:
     def test_format_no_staleness_when_fresh(self):
         """Format omits staleness warning when fresh."""
         result = GateResult(layer=1, name="requirements", status=GateStatus.PASS)
-        staleness = StalenessResult(is_stale=False, report_hash="abc1234", current_hash="abc1234")
+        staleness = StalenessResult(
+            is_stale=False, report_hash="abc1234", current_hash="abc1234"
+        )
         message = format_status_message(result, 1, staleness)
         assert "stale" not in message.lower()
 
@@ -401,31 +432,46 @@ class TestMainReadOnly:
 
             # Create git repo with known hash
             import subprocess
+
             subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@test.com"],
+                cwd=tmpdir,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True
+            )
             Path(tmpdir, "test.txt").write_text("test")
             subprocess.run(["git", "add", "test.txt"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True
+            )
 
             # Get current hash
-            result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmpdir, capture_output=True, text=True)
+            result = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=tmpdir, capture_output=True, text=True
+            )
             current_hash = result.stdout.strip()
 
             # Write report with same hash
-            report_path.write_text(json.dumps({
-                "meta": {
-                    "git_hash": current_hash,
-                    "git_hash_short": current_hash[:7],
-                    "timestamp": "2026-02-03T12:00:00Z",
-                },
-                "layers": {
-                    "requirements": {"status": "PASS"},
-                    "tdd": {"status": "PASS"},
-                    "implementation": {"status": "PASS"},
-                    "verify": {"status": "PASS"},
-                },
-            }))
+            report_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "git_hash": current_hash,
+                            "git_hash_short": current_hash[:7],
+                            "timestamp": "2026-02-03T12:00:00Z",
+                        },
+                        "layers": {
+                            "requirements": {"status": "PASS"},
+                            "tdd": {"status": "PASS"},
+                            "implementation": {"status": "PASS"},
+                            "verify": {"status": "PASS"},
+                        },
+                    }
+                )
+            )
 
             with patch.dict("os.environ", {"CLAUDE_PROJECT_DIR": tmpdir}):
                 with patch("sys.stdin", StringIO("{}")):
@@ -445,27 +491,40 @@ class TestMainReadOnly:
 
             # Create git repo
             import subprocess
+
             subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@test.com"],
+                cwd=tmpdir,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True
+            )
             Path(tmpdir, "test.txt").write_text("test")
             subprocess.run(["git", "add", "test.txt"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True
+            )
 
             # Write report with different hash
-            report_path.write_text(json.dumps({
-                "meta": {
-                    "git_hash": "0000000000000000000000000000000000000000",
-                    "git_hash_short": "0000000",
-                    "timestamp": "2026-02-03T12:00:00Z",
-                },
-                "layers": {
-                    "requirements": {"status": "PASS"},
-                    "tdd": {"status": "PASS"},
-                    "implementation": {"status": "PASS"},
-                    "verify": {"status": "PASS"},
-                },
-            }))
+            report_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "git_hash": "0000000000000000000000000000000000000000",
+                            "git_hash_short": "0000000",
+                            "timestamp": "2026-02-03T12:00:00Z",
+                        },
+                        "layers": {
+                            "requirements": {"status": "PASS"},
+                            "tdd": {"status": "PASS"},
+                            "implementation": {"status": "PASS"},
+                            "verify": {"status": "PASS"},
+                        },
+                    }
+                )
+            )
 
             with patch.dict("os.environ", {"CLAUDE_PROJECT_DIR": tmpdir}):
                 with patch("sys.stdin", StringIO("{}")):
@@ -483,16 +542,23 @@ class TestMainReadOnly:
             report_dir = Path(tmpdir) / ".swiss-cheese" / "reports"
             report_dir.mkdir(parents=True)
             report_path = report_dir / "validation_report.json"
-            report_path.write_text(json.dumps({
-                "meta": {
-                    "git_hash": "abc1234567890",
-                    "git_hash_short": "abc1234",
-                    "timestamp": "2026-02-03T12:00:00Z",
-                },
-                "layers": {
-                    "requirements": {"status": "FAIL", "message": "ERROR: missing design.toml"},
-                },
-            }))
+            report_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "git_hash": "abc1234567890",
+                            "git_hash_short": "abc1234",
+                            "timestamp": "2026-02-03T12:00:00Z",
+                        },
+                        "layers": {
+                            "requirements": {
+                                "status": "FAIL",
+                                "message": "ERROR: missing design.toml",
+                            },
+                        },
+                    }
+                )
+            )
 
             with patch.dict("os.environ", {"CLAUDE_PROJECT_DIR": tmpdir}):
                 with patch("sys.stdin", StringIO("{}")):

@@ -1,4 +1,5 @@
 """Unit tests for swiss-cheese generate_reports script."""
+
 import json
 import subprocess
 import sys
@@ -85,7 +86,9 @@ class TestTestRunMetrics:
 
     def test_test_run_metrics_all_passed(self):
         """TestRunMetrics tracks all_passed status."""
-        metrics = TestRunMetrics(total=10, passed=10, failed=0, skipped=0, all_passed=True)
+        metrics = TestRunMetrics(
+            total=10, passed=10, failed=0, skipped=0, all_passed=True
+        )
         assert metrics.all_passed is True
 
 
@@ -96,11 +99,19 @@ class TestGetGitHash:
         """Returns (full, short) hash in git repo."""
         with tempfile.TemporaryDirectory() as tmpdir:
             subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@test.com"],
+                cwd=tmpdir,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True
+            )
             Path(tmpdir, "test.txt").write_text("test")
             subprocess.run(["git", "add", "test.txt"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True
+            )
 
             full_hash, short_hash = get_git_hash(Path(tmpdir))
             assert len(full_hash) == 40
@@ -195,7 +206,9 @@ class TestRunLayerGates:
         """Missing targets marked as NOT_RUN."""
         with tempfile.TemporaryDirectory() as tmpdir:
             makefile = Path(tmpdir) / "Makefile"
-            makefile.write_text(".PHONY: validate-requirements\nvalidate-requirements:\n\t@echo ok\n")
+            makefile.write_text(
+                ".PHONY: validate-requirements\nvalidate-requirements:\n\t@echo ok\n"
+            )
             results = run_layer_gates(Path(tmpdir))
             assert results["requirements"].status == "PASS"
             assert results["tdd"].status == "NOT_RUN"
@@ -242,14 +255,20 @@ class TestCollectCoverage:
             claude_dir = Path(tmpdir) / "docs" / "plans"
             claude_dir.mkdir(parents=True)
             coverage_file = claude_dir / "coverage.json"
-            coverage_file.write_text(json.dumps({
-                "data": [{
-                    "totals": {
-                        "lines": {"percent": 75.5},
-                        "branches": {"percent": 60.0},
+            coverage_file.write_text(
+                json.dumps(
+                    {
+                        "data": [
+                            {
+                                "totals": {
+                                    "lines": {"percent": 75.5},
+                                    "branches": {"percent": 60.0},
+                                }
+                            }
+                        ]
                     }
-                }]
-            }))
+                )
+            )
 
             result = collect_coverage(Path(tmpdir))
             assert result is not None
@@ -273,12 +292,16 @@ class TestCollectTestResults:
             claude_dir = Path(tmpdir) / "docs" / "plans"
             claude_dir.mkdir(parents=True)
             test_file = claude_dir / "test-results.json"
-            test_file.write_text("\n".join([
-                '{"type": "test", "event": "ok", "name": "test1"}',
-                '{"type": "test", "event": "ok", "name": "test2"}',
-                '{"type": "test", "event": "failed", "name": "test3"}',
-                '{"type": "test", "event": "ignored", "name": "test4"}',
-            ]))
+            test_file.write_text(
+                "\n".join(
+                    [
+                        '{"type": "test", "event": "ok", "name": "test1"}',
+                        '{"type": "test", "event": "ok", "name": "test2"}',
+                        '{"type": "test", "event": "failed", "name": "test3"}',
+                        '{"type": "test", "event": "ignored", "name": "test4"}',
+                    ]
+                )
+            )
 
             result = collect_test_results(Path(tmpdir))
             assert result is not None
@@ -325,11 +348,19 @@ class TestGenerateReport:
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create git repo
             subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@test.com"],
+                cwd=tmpdir,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True
+            )
             Path(tmpdir, "test.txt").write_text("test")
             subprocess.run(["git", "add", "test.txt"], cwd=tmpdir, capture_output=True)
-            subprocess.run(["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test"], cwd=tmpdir, capture_output=True
+            )
 
             report = generate_report(Path(tmpdir))
             assert len(report.meta.git_hash) == 40
