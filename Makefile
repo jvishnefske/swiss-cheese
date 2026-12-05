@@ -2,7 +2,10 @@
         validate-requirements validate-tdd validate-implementation validate-verify
 
 # Coverage ratchet: raise this as coverage improves, never lower it to get green.
-COVERAGE_FLOOR ?= 75
+# Measured on CI's pinned Python (3.10). Newer interpreters report ~0.8% lower
+# because generate_reports.py's tomllib/tomli fallback is dead code on >=3.11;
+# override COVERAGE_FLOOR locally rather than lowering the gate.
+COVERAGE_FLOOR ?= 76
 
 # Production code only - the test suite itself is not the thing under measurement.
 COV := --cov=swiss-cheese/hooks --cov=swiss-cheese/scripts
