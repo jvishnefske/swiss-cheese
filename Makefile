@@ -1,17 +1,33 @@
-.PHONY: test coverage clean lint \
+.PHONY: test coverage clean lint fmt fmt-check \
         validate-requirements validate-tdd validate-implementation validate-verify
+
+# Coverage ratchet: raise this as coverage improves, never lower it to get green.
+COVERAGE_FLOOR ?= 75
+
+# Production code only - the test suite itself is not the thing under measurement.
+COV := --cov=swiss-cheese/hooks --cov=swiss-cheese/scripts
+
+SHELL_SCRIPTS := $(shell find . -path ./.git -prune -o -name '*.sh' -print)
 
 test:
 	pytest
 
 coverage:
-	pytest --cov=swiss-cheese --cov-report=json --cov-report=html:coverage
+	pytest $(COV) --cov-report=term-missing --cov-report=json --cov-report=html:coverage \
+		--cov-fail-under=$(COVERAGE_FLOOR)
+
+fmt:
+	ruff format .
+
+fmt-check:
+	ruff format --check .
 
 lint:
 	ruff check .
+	shellcheck $(SHELL_SCRIPTS)
 
 clean:
-	rm -rf .coverage htmlcov coverage .pytest_cache .swiss-cheese
+	rm -rf .coverage coverage.json htmlcov coverage .pytest_cache .swiss-cheese
 
 # Swiss Cheese Gate Targets (4-layer model)
 # Exit 0 = PASS, non-zero = FAIL
@@ -30,4 +46,4 @@ validate-implementation:
 validate-verify:
 	@echo "Verify - static analysis + coverage"
 	@ruff check . --quiet || exit 1
-	@pytest --cov=swiss-cheese -q
+	@pytest $(COV) -q --cov-fail-under=$(COVERAGE_FLOOR)
