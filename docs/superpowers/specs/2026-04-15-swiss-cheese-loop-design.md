@@ -1,5 +1,24 @@
 # Swiss Cheese Loop Design
 
+> **Status: superseded (implemented differently).** FR-006 shipped as a Claude Code
+> *workflow* — `swiss-cheese/workflows/verify-loop.js` — rather than the
+> `scripts/loop.py` + skill split described below. The workflow runtime already owns what
+> `loop.py` was going to own: deterministic control flow, per-gate retry counting, and
+> resumable run state, so the Python script and `loop-state.json` are not needed. The design
+> decisions below still hold and carried over verbatim: full gate re-run each iteration,
+> 3-attempt retry limit with escalating context, gate-to-agent mapping, and gate output
+> truncation. What changed is where they live:
+>
+> | Design below | As shipped |
+> |---|---|
+> | `scripts/loop.py run` | `Gate` phase: one read-only subagent runs `make validate-*` in layer order and returns structured results |
+> | `scripts/loop.py record-attempt` | `history` map held in the workflow run |
+> | `.swiss-cheese/loop-state.json` | workflow run state (resumable by run id) |
+> | skill reads JSON and dispatches subagents | `Fix` phase: `agent(..., {agentType})` inside the workflow |
+> | `tests/test_loop.py` | `tests/test_workflows.py` (meta contract + gate/retry policy) |
+>
+> Kept for the rationale. Read `swiss-cheese/workflows/verify-loop.js` for the implementation.
+
 ## Overview
 
 Implement `/swiss-cheese:loop` — an iterative verification loop that runs the 4-layer gate sequence, dispatches subagents to fix failures, and retries until all gates pass or a retry limit is hit.

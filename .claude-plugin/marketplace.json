@@ -10,8 +10,8 @@
   "plugins": [
     {
       "name": "swiss-cheese",
-      "description": "Agentic Rust development using the NASA Swiss Cheese Model. Full lifecycle from requirements validation through CI verification with 9 independent verification layers.",
-      "version": "2.1.0",
+      "description": "Agentic Rust development using the NASA Swiss Cheese Model, orchestrated by workflow scripts. Full lifecycle from requirements validation through gate verification with deterministic layer ordering and retry limits.",
+      "version": "2.2.0",
       "author": {
         "name": "Swiss Cheese Project",
         "email": "jvishnefske@gmail.com"

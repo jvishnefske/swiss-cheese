@@ -12,12 +12,25 @@ Like layers of Swiss cheese, each verification layer catches defects that slip t
 
 ## Architecture
 
-The orchestrator runs on **Stop events only** and:
-1. Validates the TOML design document against a schema
-2. Tracks task/gate status in `/tmp` (invisible to agent)
-3. Runs **Makefile targets** for gate validation
-4. Generates **traceability matrix** from test results
-5. Blocks and continues until all gates pass
+Orchestration lives in **workflow scripts** (`workflows/*.js`) rather than in prose an agent
+has to follow. A workflow:
+
+1. Runs **Makefile targets** for gate validation, in layer order, stopping at the first failure
+2. Dispatches a layer-specific **fix subagent** (fresh context) for the failing gate
+3. Re-runs **all** gates from layer 1 — a layer-N fix can break layer N-1
+4. Caps retries at 3 attempts per gate, then returns `user_needed` with the attempt history
+5. Writes the validation report + traceability matrix once every gate passes
+
+Two entry points:
+
+| Command | Workflow | Use when |
+|---------|----------|----------|
+| `/swiss-cheese:loop` | `swiss-cheese:verify-loop` | Gates exist; you want the fix/verify cycle driven to completion |
+| `/swiss-cheese:lifecycle` | `swiss-cheese:lifecycle` | Cold start; no `docs/plans/tasks.toml` yet |
+
+Attempt counts and history live in the workflow run (resumable by run id), not in a state file.
+A read-only `UserPromptSubmit` hook reports the last validation report's status and whether it
+is stale relative to HEAD.
 
 ## The 9 Verification Layers
 
@@ -39,7 +52,7 @@ The orchestrator runs on **Stop events only** and:
 2. Create `Makefile` with gate validation targets
 3. Run `/swiss-cheese` to start
 4. Work on tasks - orchestrator guides you through layers
-5. Gates validate automatically on Stop events
+5. Run `/swiss-cheese:loop` - the verify-loop workflow drives gates and fixes until they pass
 
 ## Design Document Format (TOML)
 

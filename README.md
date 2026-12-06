@@ -7,7 +7,7 @@ A Claude Code plugin providing iterative Rust software development lifecycle too
 - **Single Orchestrator Architect**: All coordination through one top-level agent
 - **Upfront Design Review**: ALL questions asked before any work begins
 - **Gate Validation by Exit Code**: Each layer validated with exit 0/1/2/3
-- **Iterative Loop (ralph-wiggum)**: Automatic retry until all gates pass
+- **Workflow-Driven Loop**: Gate → fix → re-verify orchestrated by a deterministic workflow script
 - **Layer Skip with Proof**: Skip only with proven inapplicability
 
 ## Installation
@@ -38,11 +38,16 @@ A Claude Code plugin providing iterative Rust software development lifecycle too
 | Command | Description |
 |---------|-------------|
 | `/swiss-cheese` | Start new verification with design review |
-| `/swiss-cheese:gate N` | Run gate N validation (exit 0=pass) |
-| `/swiss-cheese:loop` | Start iterative loop until completion |
-| `/swiss-cheese:status` | Show verification status |
-| `/swiss-cheese:skip-layer N` | Request layer skip (requires proof) |
-| `/swiss-cheese:cancel` | Cancel active loop |
+| `/swiss-cheese:lifecycle [goal]` | Run the full 4-layer lifecycle workflow (requirements → tests → implementation → verify) |
+| `/swiss-cheese:loop` | Run the gate → fix → re-verify workflow until all gates pass |
+| `/swiss-cheese:design [source]` | Produce `docs/plans/tasks.toml` from requirements |
+| `/swiss-cheese:gate <name>` | Run one gate, scaffolding the Makefile target if missing |
+| `/swiss-cheese:verify` | Run all gates once, no fix loop |
+| `/swiss-cheese:generate-reports` | Write `.swiss-cheese/reports/validation_report.json` |
+
+`/swiss-cheese:lifecycle` and `/swiss-cheese:loop` are thin wrappers: they check preconditions,
+invoke a workflow, and report its result. An active workflow run is cancellable from the task
+controls — there is no separate cancel command.
 
 ## 9-Layer Swiss Cheese Model
 
@@ -94,20 +99,36 @@ The Orchestrator asks ALL questions upfront:
 4. **Verification**: Tools, coverage, timing
 5. **Skips**: Pre-approved layer skips
 
-## Iterative Loop
+## Workflows
 
-Using ralph-wiggum pattern:
+Orchestration ships as Claude Code **workflows** (`workflows/*.js`), auto-loaded from the
+plugin. The control flow — layer order, retry counting, when to fan out — is plain
+JavaScript, so it does not depend on a model remembering the procedure. Each `agent()` call
+is a fresh subagent context, which keeps the main conversation lean.
+
+| Workflow | Phases | What it does |
+|----------|--------|--------------|
+| `swiss-cheese:verify-loop` | Gate → Fix → Report | Runs the four gates in layer order, stops at the first failure, dispatches a layer-specific fix subagent, re-runs **all** gates from layer 1, repeats. 3 attempts per gate, then hands back to the user with the attempt history. Generates the validation report on success. |
+| `swiss-cheese:lifecycle` | Requirements → Analyze → Red → Green → Verify | Cold start: formalizes `design.toml` + `docs/plans/tasks.toml`, fans out read-only per-task analysis in parallel, writes failing tests then minimal implementations one task at a time in dependency order, then delegates to `verify-loop`. |
 
 ```
 /swiss-cheese:loop
-  → Execute Layer N
-  → Run Gate N
-  → If PASS: advance
-  → If FAIL: route to root cause
-  → Stop hook blocks exit
-  → Re-inject prompt
-  → Continue until ALL_GATES_PASS
+  → workflow swiss-cheese:verify-loop
+      → Gate   : make validate-requirements → validate-tdd → validate-implementation → validate-verify
+      → Fix    : layer-specific subagent, fresh context, gate output + prior attempt summaries
+      → re-Gate: from layer 1 (a layer-3 fix can break layer 1)
+      → Report : .swiss-cheese/reports/validation_report.json
 ```
+
+Returned statuses: `passed`, `user_needed` (retry limit hit), `blocked` (gates not scaffolded),
+`budget_exhausted`, `iteration_cap_reached`, `error`.
+
+**Why write phases are sequential.** Parallel writers in one checkout clobber each other, and
+worktree orchestration is deprecated in this plugin (design.md FR-003.1/FR-003.2). Only the
+read-only analysis phase fans out; correctness of the sequence is enforced by the gate loop.
+
+**Resuming.** A workflow run is identified by a run id; an interrupted run can be resumed and
+unchanged `agent()` calls are served from cache rather than re-run.
 
 ## Layer Skip Policy
 
@@ -122,7 +143,7 @@ Invalid: "We don't have time"
 .swiss-cheese/
 ├── design-spec.yaml      # Complete design specification
 ├── state.json            # Verification state
-├── loop-state.json       # Loop iteration state
+├── reports/              # validation_report.json (gates, coverage, traceability)
 ├── gates/                # Gate validation results
 ├── artifacts/
 │   ├── layer-1/          # Requirements
@@ -137,11 +158,24 @@ Invalid: "We don't have time"
 └── release/              # Release package
 ```
 
+Plugin layout:
+
+```
+swiss-cheese/
+├── workflows/            # verify-loop.js, lifecycle.js (auto-loaded as swiss-cheese:<name>)
+├── commands/             # slash commands; loop.md and lifecycle.md invoke the workflows
+├── agents/               # fix subagents dispatched by the workflows
+├── skills/               # design review, gate validation, Rust patterns
+├── hooks/                # gate_check.py (UserPromptSubmit)
+├── scripts/              # generate_reports.py
+└── tests/                # pytest suite, incl. workflow meta/policy tests
+```
+
 ## Hooks
 
-- **Stop**: Blocks exit during loop, re-injects prompt
-- **PostToolUse**: Invalidates layers when files change
-- **SessionStart**: Restores state, shows paused loops
+- **UserPromptSubmit**: Read-only gate check against the last validation report (<100ms)
+- **PostToolUse** (planned): Invalidates layers when files change
+- **SessionStart** (planned): Restores state from `.swiss-cheese/state.json`
 
 ## Skills
 
