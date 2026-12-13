@@ -12,6 +12,7 @@ contract the loader enforces:
 * the script avoids APIs the workflow runtime forbids (``Date.now``,
   ``Math.random``, ``new Date()``, module imports) which would throw at runtime
 """
+
 from __future__ import annotations
 
 import re
@@ -87,7 +88,9 @@ class TestWorkflowsExist:
 
     def test_only_js_files(self):
         """Non-.js files in workflows/ are ignored by the loader."""
-        extras = [p.name for p in WORKFLOWS_DIR.iterdir() if p.is_file() and p.suffix != ".js"]
+        extras = [
+            p.name for p in WORKFLOWS_DIR.iterdir() if p.is_file() and p.suffix != ".js"
+        ]
         assert extras == [], f"loader ignores non-.js files: {extras}"
 
 
@@ -104,28 +107,36 @@ class TestWorkflowMeta:
 
     def test_name_matches_filename(self, path: Path):
         name = quoted_value(extract_meta_source(path.read_text()), "name")
-        assert name == path.stem, f"meta.name {name!r} must match filename stem {path.stem!r}"
+        assert name == path.stem, (
+            f"meta.name {name!r} must match filename stem {path.stem!r}"
+        )
 
     def test_description_is_non_empty(self, path: Path):
         description = quoted_value(extract_meta_source(path.read_text()), "description")
         assert description, "meta.description must be a non-empty string"
 
     def test_declares_phases(self, path: Path):
-        assert phase_titles(extract_meta_source(path.read_text())), "meta.phases must be non-empty"
+        assert phase_titles(extract_meta_source(path.read_text())), (
+            "meta.phases must be non-empty"
+        )
 
     def test_phase_calls_match_meta(self, path: Path):
         """A phase() call with no meta entry gets its own ungrouped progress box."""
         text = path.read_text()
         declared = set(phase_titles(extract_meta_source(text)))
         called = set(phase_calls(text))
-        assert called <= declared, f"phase() titles missing from meta.phases: {sorted(called - declared)}"
+        assert called <= declared, (
+            f"phase() titles missing from meta.phases: {sorted(called - declared)}"
+        )
 
     def test_meta_phases_are_used(self, path: Path):
         """A declared phase with no phase() call is dead metadata."""
         text = path.read_text()
         declared = set(phase_titles(extract_meta_source(text)))
         called = set(phase_calls(text))
-        assert declared <= called, f"meta.phases never entered: {sorted(declared - called)}"
+        assert declared <= called, (
+            f"meta.phases never entered: {sorted(declared - called)}"
+        )
 
     def test_no_forbidden_runtime_apis(self, path: Path):
         text = path.read_text()
