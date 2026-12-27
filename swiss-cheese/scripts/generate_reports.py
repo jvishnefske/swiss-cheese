@@ -229,7 +229,7 @@ def collect_coverage(project_dir: Path) -> Optional[CoverageMetrics]:
                 threshold=threshold,
                 meets_threshold=line_pct >= threshold,
             )
-        except (json.JSONDecodeError, KeyError, OSError):
+        except (json.JSONDecodeError, KeyError, IndexError, OSError):
             pass
 
     return None
