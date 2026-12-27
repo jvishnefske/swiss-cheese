@@ -1,0 +1,4 @@
+# Coverage settings for `make coverage`, which runs pytest from the repo root.
+[run]
+# Repo-relative paths in coverage.xml, so SonarCloud can match them to files.
+relative_files = True
